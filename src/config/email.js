@@ -189,6 +189,21 @@ export class EmailService {
     });
   }
 
+  async sendProgramNudgeEmail(user, program, options = {}) {
+    const emailOptions = this.provider === 'nodemailer'
+      ? createNodemailerTemplates.programNudgeEmail(user, program, options)
+      : createResendTemplates?.programNudgeEmail(user, program, options);
+
+    if (!emailOptions) {
+      throw new Error('Email templates not available for current provider');
+    }
+
+    return await this.sendEmail({
+      to: user.email,
+      ...emailOptions,
+    });
+  }
+
   async sendCourseCompletionEmail(user, course, options = {}) {
     const emailOptions = this.provider === 'nodemailer'
       ? createNodemailerTemplates.courseCompletionEmail(user, course, options)
@@ -353,6 +368,7 @@ export const sendVerificationEmail = (user, verificationToken) => emailService.s
 export const sendPasswordChangedEmail = (user) => emailService.sendPasswordChangedEmail(user);
 export const sendCourseCompletionEmail = (user, course, options) => emailService.sendCourseCompletionEmail(user, course, options);
 export const sendProgramCompletionEmail = (user, program, options) => emailService.sendProgramCompletionEmail(user, program, options);
+export const sendProgramNudgeEmail = (user, program, options) => emailService.sendProgramNudgeEmail(user, program, options);
 export const sendAnnouncementEmail = (user, announcement, author) => emailService.sendAnnouncementEmail(user, announcement, author);
 export const sendCustomEmail = (to, subject, html, text, attachments) => emailService.sendCustomEmail(to, subject, html, text, attachments);
 export const sendBulkCustomEmails = (recipients, options) => emailService.sendBulkCustomEmails(recipients, options);

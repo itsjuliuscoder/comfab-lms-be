@@ -54,6 +54,14 @@ const userProgramSchema = new mongoose.Schema(
       type: String,
       maxlength: [500, "Notes cannot exceed 500 characters"],
     },
+    // Admin check-ins on stalled learners (see learnerProgressService).
+    lastNudgedAt: {
+      type: Date,
+    },
+    nudgeCount: {
+      type: Number,
+      default: 0,
+    },
     metadata: {
       type: Map,
       of: mongoose.Schema.Types.Mixed,

@@ -17,6 +17,8 @@ import {
   enrollInProgram,
 } from "../controllers/programController.js";
 import { getMyProgramJourney } from "../controllers/programJourneyController.js";
+import { getLearnerProgress, sendLearnerNudges } from "../controllers/learnerProgressController.js";
+import { MAX_NUDGE_BATCH } from "../services/learnerProgressService.js";
 import {
   getProgramMessages,
   createProgramChatMessage,
@@ -222,6 +224,23 @@ router.get(
 
 router.get("/my-enrollments", requireAuth, asyncHandler(getMyProgramEnrollments));
 router.get("/:id/journey", requireAuth, asyncHandler(getMyProgramJourney));
+router.get(
+  "/:id/learner-progress",
+  requireAuth,
+  validateQuery(z.object({ stalledDays: z.coerce.number().int().min(1).max(365).optional() })),
+  asyncHandler(getLearnerProgress)
+);
+router.post(
+  "/:id/nudges",
+  requireAuth,
+  validateBody(
+    z.object({
+      userIds: z.array(z.string().regex(/^[a-f\d]{24}$/i, "Invalid user id")).min(1).max(MAX_NUDGE_BATCH),
+      message: z.string().max(500).optional(),
+    })
+  ),
+  asyncHandler(sendLearnerNudges)
+);
 router.get("/:id", optionalAuth, asyncHandler(getProgramById));
 
 // Protected routes (authentication required)

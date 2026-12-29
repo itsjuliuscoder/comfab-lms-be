@@ -441,6 +441,44 @@ export const createEmailTemplates = {
     };
   },
 
+  programNudgeEmail: (user, program, { message = null, resumeUrl = null, senderName = null } = {}) => {
+    const ctaUrl = resumeUrl || `${brand.clientUrl}/dashboard`;
+    const intro = senderName
+      ? `<strong>${escapeHtml(senderName)}</strong> from <strong>${escapeHtml(program.name)}</strong> is checking in on you.`
+      : `We're checking in on your progress in <strong>${escapeHtml(program.name)}</strong>.`;
+    const bodyHtml = [
+      renderParagraph(`Hello ${escapeHtml(user.name)},`),
+      renderParagraph(intro),
+      message ? renderAlert(escapeHtml(message), 'info') : '',
+      renderParagraph('Your progress is saved, so you can pick up exactly where you left off. Even one lesson this week keeps your momentum going.'),
+    ].join('');
+
+    return {
+      subject: `Pick up where you left off in ${program.name} - ${brand.appName}`,
+      html: renderEmailLayout({
+        preheader: `Your next lesson in ${program.name} is waiting`,
+        heading: 'Ready for your next lesson?',
+        bodyHtml,
+        ctaHtml: renderButton('Continue learning', ctaUrl),
+      }),
+      text: buildPlainTextEmail({
+        heading: `Pick up where you left off in ${program.name}`,
+        lines: [
+          `Hello ${user.name},`,
+          '',
+          senderName
+            ? `${senderName} from ${program.name} is checking in on you.`
+            : `We're checking in on your progress in ${program.name}.`,
+          ...(message ? ['', message] : []),
+          '',
+          'Your progress is saved, so you can pick up exactly where you left off.',
+        ],
+        ctaLabel: 'Continue learning',
+        ctaUrl,
+      }),
+    };
+  },
+
   announcementEmail: (user, announcement, author) => {
     const announcementsUrl = `${brand.clientUrl}/announcements`;
     const authorLine = author?.name

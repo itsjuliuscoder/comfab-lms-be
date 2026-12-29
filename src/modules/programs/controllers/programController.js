@@ -196,7 +196,11 @@ export const getAllPrograms = async (req, res) => {
       .skip((page - 1) * limit)
       .limit(limit);
 
-    const serializedPrograms = programs.map(toFrontendProgram);
+    const courseCounts = await countPublishedCoursesByProgram(programs.map((program) => program._id));
+    const serializedPrograms = programs.map((program) => ({
+      ...toFrontendProgram(program),
+      courseCount: courseCounts.get(program._id.toString()) || 0,
+    }));
     const result = createPaginationResult(serializedPrograms, total, page, limit);
 
     logger.info("Get all programs", {
@@ -212,6 +216,17 @@ export const getAllPrograms = async (req, res) => {
     logger.error("Get all programs error:", error);
     return errorResponse(res, error);
   }
+};
+
+// Published courses per program, keyed by program id. Courses belong to a program through Course.programId.
+const countPublishedCoursesByProgram = async (programIds) => {
+  if (!programIds.length) return new Map();
+  const { Course } = await import("../../courses/models/Course.js");
+  const rows = await Course.aggregate([
+    { $match: { programId: { $in: programIds }, status: "PUBLISHED" } },
+    { $group: { _id: "$programId", count: { $sum: 1 } } },
+  ]);
+  return new Map(rows.map((row) => [row._id.toString(), row.count]));
 };
 
 // GET /programs/:id - Get program by ID
@@ -260,9 +275,11 @@ export const getProgramById = async (req, res) => {
 
     logger.info("Get program by ID", { programId: id, userId: req.user?._id });
 
+    const courseCounts = await countPublishedCoursesByProgram([program._id]);
+
     return successResponse(
       res,
-      toFrontendProgram(program),
+      { ...toFrontendProgram(program), courseCount: courseCounts.get(program._id.toString()) || 0 },
       "Program retrieved successfully"
     );
   } catch (error) {
