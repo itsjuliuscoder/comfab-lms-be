@@ -592,6 +592,7 @@ export const getPreferences = async (req, res) => {
       pushNotifications: user?.preferences?.pushNotifications ?? false,
       language: user?.preferences?.language ?? 'en',
       timezone: user?.preferences?.timezone ?? 'UTC',
+      weeklyLessonGoal: user?.preferences?.weeklyLessonGoal ?? 3,
     };
 
     return successResponse(res, { preferences }, 'Preferences retrieved successfully');
@@ -604,7 +605,7 @@ export const getPreferences = async (req, res) => {
 // PATCH /users/preferences - Update user preferences
 export const updatePreferences = async (req, res) => {
   try {
-    const { emailNotifications, pushNotifications, language, timezone } = req.body;
+    const { emailNotifications, pushNotifications, language, timezone, weeklyLessonGoal } = req.body;
 
     const user = await User.findById(req.user._id);
     if (!user) {
@@ -616,6 +617,7 @@ export const updatePreferences = async (req, res) => {
       pushNotifications: pushNotifications ?? user.preferences?.pushNotifications ?? false,
       language: language ?? user.preferences?.language ?? 'en',
       timezone: timezone ?? user.preferences?.timezone ?? 'UTC',
+      weeklyLessonGoal: weeklyLessonGoal ?? user.preferences?.weeklyLessonGoal ?? 3,
     };
     await user.save();
 

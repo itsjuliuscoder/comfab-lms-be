@@ -369,8 +369,9 @@ export const createEmailTemplates = {
     };
   },
 
-  courseCompletionEmail: (user, course, { certificateIssued = false } = {}) => {
-    const courseUrl = `${brand.clientUrl}/courses/${course._id}`;
+  courseCompletionEmail: (user, course, { certificateIssued = false, certificateUrl = null } = {}) => {
+    const courseUrl = certificateUrl || `${brand.clientUrl}/courses/${course._id}`;
+    const ctaLabel = certificateUrl ? 'View your certificate' : 'View Course';
     const bodyHtml = [
       renderParagraph(`Hello ${escapeHtml(user.name)},`),
       renderParagraph(
@@ -381,7 +382,7 @@ export const createEmailTemplates = {
         : '',
     ].join('');
 
-    const ctaHtml = renderButton('View Course', courseUrl);
+    const ctaHtml = renderButton(ctaLabel, courseUrl);
 
     return {
       subject: `Congratulations! You completed ${course.title} - ${brand.appName}`,
@@ -401,8 +402,41 @@ export const createEmailTemplates = {
             ? '\nYour certificate has been issued and is available in your account.'
             : '',
         ],
-        ctaLabel: 'View Course',
+        ctaLabel,
         ctaUrl: courseUrl,
+      }),
+    };
+  },
+
+  programCompletionEmail: (user, program, { certificateUrl = null } = {}) => {
+    const ctaUrl = certificateUrl || `${brand.clientUrl}/dashboard/certificates`;
+    const bodyHtml = [
+      renderParagraph(`Hello ${escapeHtml(user.name)},`),
+      renderParagraph(
+        `You have completed every course in <strong>${escapeHtml(program.name)}</strong>. This is a real milestone — congratulations!`
+      ),
+      renderAlert('Your program certificate has been issued. You can download it or share it on LinkedIn.', 'success'),
+    ].join('');
+
+    return {
+      subject: `You completed ${program.name} - ${brand.appName}`,
+      html: renderEmailLayout({
+        preheader: `Your ${program.name} certificate is ready`,
+        heading: 'Program completed!',
+        bodyHtml,
+        ctaHtml: renderButton('View your certificate', ctaUrl),
+      }),
+      text: buildPlainTextEmail({
+        heading: `You completed ${program.name} - ${brand.appName}`,
+        lines: [
+          `Hello ${user.name},`,
+          '',
+          `You have completed every course in ${program.name}. Congratulations!`,
+          '',
+          'Your program certificate has been issued. You can download it or share it on LinkedIn.',
+        ],
+        ctaLabel: 'View your certificate',
+        ctaUrl,
       }),
     };
   },

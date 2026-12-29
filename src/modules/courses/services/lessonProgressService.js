@@ -3,7 +3,6 @@ import { Lesson } from "../models/Lesson.js";
 import { Course } from "../models/Course.js";
 import { Enrollment } from "../../enrollments/models/Enrollment.js";
 import { LessonProgress } from "../models/LessonProgress.js";
-import { notifyEnrollmentCompletedIfNeeded } from "../../enrollments/services/enrollmentNotificationService.js";
 
 export function assertObjectIds(...ids) {
   for (const id of ids) {
@@ -84,24 +83,4 @@ export async function getCourseProgressForUser(userId, courseId) {
       : Math.min(100, Math.round((completedCount / totalCount) * 100));
 
   return { progressPct, completedCount, totalCount, lessons };
-}
-
-export async function syncEnrollmentProgressFromLessons(userId, courseId) {
-  const enrollment = await Enrollment.findOne({
-    userId,
-    courseId,
-    status: { $in: ["ACTIVE", "COMPLETED"] },
-  });
-  if (!enrollment) return;
-
-  const { progressPct: pct, totalCount } = await getCourseProgressForUser(
-    userId,
-    courseId
-  );
-  if (totalCount === 0) return;
-  const previousStatus = enrollment.status;
-  enrollment.progressPct = pct;
-  enrollment.lastAccessedAt = new Date();
-  await enrollment.save();
-  await notifyEnrollmentCompletedIfNeeded(previousStatus, enrollment);
 }

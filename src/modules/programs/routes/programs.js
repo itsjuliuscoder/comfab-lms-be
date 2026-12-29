@@ -16,6 +16,7 @@ import {
   getProgramStatistics,
   enrollInProgram,
 } from "../controllers/programController.js";
+import { getMyProgramJourney } from "../controllers/programJourneyController.js";
 import {
   getProgramMessages,
   createProgramChatMessage,
@@ -220,6 +221,7 @@ router.get(
 );
 
 router.get("/my-enrollments", requireAuth, asyncHandler(getMyProgramEnrollments));
+router.get("/:id/journey", requireAuth, asyncHandler(getMyProgramJourney));
 router.get("/:id", optionalAuth, asyncHandler(getProgramById));
 
 // Protected routes (authentication required)

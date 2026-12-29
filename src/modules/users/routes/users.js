@@ -26,6 +26,7 @@ import {
   downloadBulkInviteTemplate,
   resendInvite,
 } from '../controllers/userController.js';
+import { getMyLearningSummary } from '../../learning/controllers/learningSummaryController.js';
 
 const router = express.Router();
 
@@ -81,6 +82,7 @@ const updatePreferencesSchema = z.object({
   pushNotifications: z.boolean().optional(),
   language: z.string().optional(),
   timezone: z.string().optional(),
+  weeklyLessonGoal: z.number().int().min(1).max(21).optional(),
 });
 
 const updateUserSchema = z.object({
@@ -122,6 +124,7 @@ router.get('/profile', requireAuth, asyncHandler(getProfile));
 router.patch('/profile', requireAuth, validateBody(updateProfileSchema), asyncHandler(updateProfile));
 router.post('/avatar', requireAuth, upload.single('avatar'), asyncHandler(uploadAvatar));
 router.patch('/change-password', requireAuth, validateBody(changePasswordSchema), asyncHandler(changePassword));
+router.get('/me/learning-summary', requireAuth, asyncHandler(getMyLearningSummary));
 router.get('/preferences', requireAuth, asyncHandler(getPreferences));
 router.patch('/preferences', requireAuth, validateBody(updatePreferencesSchema), asyncHandler(updatePreferences));
 

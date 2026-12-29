@@ -5,6 +5,7 @@ import { createNotification } from '../../notifications/services/notificationSer
 import { successResponse, errorResponse, notFoundResponse, forbiddenResponse } from '../../../utils/response.js';
 import { getPaginationParams, createPaginationResult } from '../../../utils/pagination.js';
 import { logger } from '../../../utils/logger.js';
+import { evaluateCourseCompletion, toCompletionPayload } from '../../completion/services/completionService.js';
 
 // GET /assessments - Get all assessments for a course
 export const getCourseAssessments = async (req, res) => {
@@ -454,10 +455,18 @@ export const submitAssessment = async (req, res) => {
       logger.error('Failed to send assessment notifications:', notificationError);
     }
 
+    let courseCompletion = null;
+    try {
+      courseCompletion = toCompletionPayload(await evaluateCourseCompletion(userId, courseId));
+    } catch (completionError) {
+      logger.error('Failed to evaluate course completion after assessment:', completionError);
+    }
+
     return successResponse(res, { 
       submission: submission.getSummary(),
       autoGraded: assessment.isAutoGraded,
       showCorrectAnswers: assessment.showCorrectAnswers,
+      courseCompletion,
     }, 'Assessment submitted successfully');
   } catch (error) {
     logger.error('Submit assessment error:', error);

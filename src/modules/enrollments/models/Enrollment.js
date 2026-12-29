@@ -82,14 +82,9 @@ enrollmentSchema.pre('save', function(next) {
       this.withdrawnAt = new Date();
     }
   }
-  
-  if (this.isModified('progressPct') && this.progressPct >= 100) {
-    this.status = 'COMPLETED';
-    if (!this.completedAt) {
-      this.completedAt = new Date();
-    }
-  }
-  
+
+  // Completion is decided by the completion service (lessons + passed assessments),
+  // never by progressPct alone.
   next();
 });
 
@@ -144,12 +139,6 @@ enrollmentSchema.statics.getStats = async function(courseId) {
 enrollmentSchema.methods.updateProgress = function(progressPct) {
   this.progressPct = Math.min(100, Math.max(0, progressPct));
   this.lastAccessedAt = new Date();
-  
-  if (this.progressPct >= 100) {
-    this.status = 'COMPLETED';
-    this.completedAt = new Date();
-  }
-  
   return this.save();
 };
 

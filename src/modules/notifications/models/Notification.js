@@ -14,6 +14,7 @@ const notificationSchema = new mongoose.Schema(
         "ANNOUNCEMENT",
         "ENROLLMENT",
         "COURSE_COMPLETION",
+        "PROGRAM_COMPLETION",
         "TASK_SUBMISSION",
         "TASK_REVIEWED",
         "ASSESSMENT_RESULT",

@@ -1,8 +1,10 @@
 import { Enrollment } from '../models/Enrollment.js';
+import { resolveEnrollmentUpdate } from '../services/enrollmentUpdatePolicy.js';
 import { Course } from '../../courses/models/Course.js';
 import { User } from '../../users/models/User.js';
 import { sendEnrollmentEmail } from '../../../config/email.js';
-import { notifyEnrollmentCompletedIfNeeded } from '../services/enrollmentNotificationService.js';
+import { onCourseCompleted } from '../../completion/services/completionHooks.js';
+import { evaluateProgramCompletion } from '../../completion/services/completionService.js';
 import { createNotification } from '../../notifications/services/notificationService.js';
 import { successResponse, errorResponse, notFoundResponse, forbiddenResponse } from '../../../utils/response.js';
 import { getPaginationParams, createPaginationResult } from '../../../utils/pagination.js';
@@ -226,30 +228,32 @@ export const enrollInCourse = async (req, res) => {
 export const updateEnrollment = async (req, res) => {
   try {
     const { id } = req.params;
-    const { status, progressPct } = req.body;
-
     const enrollment = await Enrollment.findById(id);
 
     if (!enrollment) {
       return notFoundResponse(res, 'Enrollment');
     }
 
-    // Check if user owns this enrollment or is admin
-    if (enrollment.userId.toString() !== req.user._id.toString() && !['SUPER_ADMIN', 'ADMIN'].includes(req.user.role)) {
-      return forbiddenResponse(res, 'Access denied');
+    const decision = resolveEnrollmentUpdate({ user: req.user, enrollment, body: req.body });
+    if (!decision.allowed) {
+      return forbiddenResponse(res, decision.message);
     }
 
     const previousStatus = enrollment.status;
-
-    if (status) enrollment.status = status;
-    if (progressPct !== undefined) enrollment.progressPct = progressPct;
+    Object.assign(enrollment, decision.updates);
 
     await enrollment.save();
 
     const updatedEnrollment = await Enrollment.findById(id)
       .populate('courseId', 'title summary thumbnailUrl difficulty estimatedDuration');
 
-    await notifyEnrollmentCompletedIfNeeded(previousStatus, enrollment);
+    if (previousStatus !== 'COMPLETED' && enrollment.status === 'COMPLETED') {
+      await onCourseCompleted({ enrollment });
+      const course = await Course.findById(enrollment.courseId).select('programId').lean();
+      if (course?.programId) {
+        await evaluateProgramCompletion(enrollment.userId, course.programId);
+      }
+    }
 
     return successResponse(res, { enrollment: updatedEnrollment }, 'Enrollment updated successfully');
   } catch (error) {

@@ -1,6 +1,7 @@
 import UserProgram from "../models/UserProgram.js";
 import { Program } from "../models/Program.js";
 import { logger } from "../../../utils/logger.js";
+import { syncProgramCourseEnrollmentsSafely } from "./programCourseAccessService.js";
 
 /**
  * Enroll a user in a program (invite flow, admin assignment, etc.).
@@ -60,6 +61,10 @@ export async function enrollUserInProgram(userId, programId, options = {}) {
       await program.save();
     }
 
+    if (enrollment.status === "ACTIVE" && programRole === "PARTICIPANT") {
+      await syncProgramCourseEnrollmentsSafely(userId, programId);
+    }
+
     return {
       enrollment,
       program,
@@ -100,6 +105,10 @@ export async function enrollUserInProgram(userId, programId, options = {}) {
     status,
     programRole,
   });
+
+  if (status === "ACTIVE" && programRole === "PARTICIPANT") {
+    await syncProgramCourseEnrollmentsSafely(userId, programId);
+  }
 
   return { enrollment, program, isNew: true };
 }
