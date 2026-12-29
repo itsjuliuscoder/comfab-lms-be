@@ -10,6 +10,7 @@ import {
   getPaginationParams,
   createPaginationResult,
 } from "../../../utils/pagination.js";
+import { syncProgramCourseEnrollmentsSafely } from "../services/programCourseAccessService.js";
 
 const PROGRAM_STATUS_OUT = {
   INACTIVE: "PAUSED",
@@ -484,7 +485,8 @@ export const getProgramCourses = async (req, res) => {
     const total = await Course.countDocuments(query);
     const courses = await Course.find(query)
       .populate("ownerId", "name email")
-      .sort({ createdAt: -1 })
+      // Program curriculum reads as a journey: first course first (same order as the journey map).
+      .sort({ createdAt: 1 })
       .skip((page - 1) * limit)
       .limit(limit);
 
@@ -792,6 +794,10 @@ export const enrollInProgram = async (req, res) => {
     });
 
     await userProgram.save();
+
+    if (userProgram.status === "ACTIVE") {
+      await syncProgramCourseEnrollmentsSafely(req.user._id, id);
+    }
 
     logger.info("User enrolled in program", {
       programId: id,

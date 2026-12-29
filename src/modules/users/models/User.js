@@ -110,6 +110,12 @@ const userSchema = new mongoose.Schema({
       type: String,
       default: 'UTC',
     },
+    weeklyLessonGoal: {
+      type: Number,
+      min: 1,
+      max: 21,
+      default: 3,
+    },
   },
 }, {
   timestamps: true,

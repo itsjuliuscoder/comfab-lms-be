@@ -14,10 +14,14 @@ import {
   assertObjectIds,
   getLessonInCourse,
   canAccessLessonProgress,
-  getCourseProgressForUser,
-  syncEnrollmentProgressFromLessons,
 } from "../services/lessonProgressService.js";
 import { assertRequiredTasksSubmitted } from "../../tasks/services/taskCompletionService.js";
+import {
+  evaluateCourseCompletion,
+  getCourseCompletionForUser,
+  toCompletionPayload,
+} from "../../completion/services/completionService.js";
+import { enrollProgramMembersInCourseSafely } from "../../programs/services/programCourseAccessService.js";
 import { uploadToCloudinary } from "../../../config/cloudinary.js";
 import {
   successResponse,
@@ -822,6 +826,10 @@ export const updateCourse = async (req, res) => {
       .populate("ownerId", "name email")
       .populate("cohortIds", "name status programId");
 
+    if (updatedCourse?.status === "PUBLISHED") {
+      await enrollProgramMembersInCourseSafely(updatedCourse._id);
+    }
+
     return successResponse(
       res,
       toFrontendCourse(updatedCourse, { includeCohorts: true }),
@@ -881,6 +889,7 @@ export const publishCourse = async (req, res) => {
     course.status = "PUBLISHED";
     await course.save();
     await course.populate("ownerId", "name email");
+    await enrollProgramMembersInCourseSafely(course._id);
 
     return successResponse(
       res,
@@ -1168,20 +1177,13 @@ export const completeLesson = async (req, res) => {
       { new: true, upsert: true, runValidators: true }
     );
 
-    await syncEnrollmentProgressFromLessons(req.user._id, courseId);
-
-    const courseProgress = await getCourseProgressForUser(
-      req.user._id,
-      courseId
-    );
+    const evaluation = await evaluateCourseCompletion(req.user._id, courseId);
 
     return successResponse(
       res,
       {
         progress,
-        progressPct: courseProgress.progressPct,
-        completedCount: courseProgress.completedCount,
-        totalCount: courseProgress.totalCount,
+        ...toCompletionPayload(evaluation),
       },
       "Lesson marked as complete"
     );
@@ -1209,10 +1211,7 @@ export const getCourseProgress = async (req, res) => {
       return forbiddenResponse(res, "Access denied");
     }
 
-    const courseProgress = await getCourseProgressForUser(
-      req.user._id,
-      courseId
-    );
+    const courseProgress = await getCourseCompletionForUser(req.user._id, courseId);
 
     return successResponse(res, courseProgress, "Course progress retrieved");
   } catch (error) {

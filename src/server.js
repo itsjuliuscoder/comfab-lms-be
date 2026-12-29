@@ -29,6 +29,7 @@ import notificationRoutes from "./modules/notifications/routes/notifications.js"
 import taskRoutes from "./modules/tasks/routes/tasks.js";
 import submissionRoutes from "./modules/tasks/routes/submissions.js";
 import aiRoutes from "./modules/ai/routes/ai.js";
+import certificateRoutes from "./modules/certificates/routes/certificates.js";
 import { initSocket } from "./socket/index.js";
 
 const app = express();
@@ -117,6 +118,7 @@ app.use("/api/v1/notifications", notificationRoutes);
 app.use("/api/v1/tasks", taskRoutes);
 app.use("/api/v1/submissions", submissionRoutes);
 app.use("/api/v1/ai", aiRoutes);
+app.use("/api/v1/certificates", certificateRoutes);
 
 // Temporary welcome route
 app.get("/api/v1", (req, res) => {

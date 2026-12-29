@@ -58,10 +58,11 @@ const createActivitySchema = z.object({
     email: z.string().email('Invalid email format').max(100, 'Email cannot exceed 100 characters'),
     role: z.enum(['SUPER_ADMIN', 'ADMIN', 'INSTRUCTOR', 'PARTICIPANT', 'ANONYMOUS']).optional(),
   }).optional(),
+  // Normalized in the controller; unknown types are stored as OTHER.
   target: z.object({
-    type: z.enum(['USER', 'COURSE', 'LESSON', 'ENROLLMENT', 'COHORT', 'FILE', 'NOTE', 'DISCUSSION', 'SYSTEM', 'OTHER']),
+    type: z.string().max(50),
     id: z.string().optional(),
-    model: z.enum(['User', 'Course', 'Lesson', 'Enrollment', 'Cohort', 'File', 'Note', 'Discussion']).optional(),
+    model: z.string().max(50).optional(),
     name: z.string().max(200, 'Target name cannot exceed 200 characters').optional(),
   }),
   context: z.object({
@@ -73,7 +74,7 @@ const createActivitySchema = z.object({
 });
 
 // Routes
-router.post('/', validateBody(createActivitySchema), asyncHandler(createActivity));
+router.post('/', requireAuth, validateBody(createActivitySchema), asyncHandler(createActivity));
 
 // Admin-only routes
 router.get('/', requireAuth, requireAdmin, asyncHandler(getAllActivities));

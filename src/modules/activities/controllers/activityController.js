@@ -1,5 +1,6 @@
 import { Activity } from '../models/Activity.js';
 import ActivityService from '../services/activityService.js';
+import { normalizeActivityAction, normalizeActivityTarget } from '../services/activityActions.js';
 import { successResponse, errorResponse, notFoundResponse, forbiddenResponse } from '../../../utils/response.js';
 import { getPaginationParams, createPaginationResult } from '../../../utils/pagination.js';
 import { logger } from '../../../utils/logger.js';
@@ -7,45 +8,24 @@ import { logger } from '../../../utils/logger.js';
 // POST /activities - Create a new activity
 export const createActivity = async (req, res) => {
   try {
-    const {
-      action,
-      actor,
-      target,
-      context,
-      metadata
-    } = req.body;
+    const { action, target, context, metadata } = req.body;
 
-    // Validate required fields
-    if (!action) {
-      return errorResponse(res, new Error('Action is required'), 400);
+    const storedAction = normalizeActivityAction(action);
+    if (!storedAction) {
+      // Unknown client-side event: accept and drop it rather than failing the page.
+      return successResponse(res, { ignored: true }, 'Activity not recorded', 202);
     }
 
-    if (!actor) {
-      return errorResponse(res, new Error('Actor information is required'), 400);
-    }
-
-    if (!target) {
-      return errorResponse(res, new Error('Target information is required'), 400);
-    }
-
-    // If actor information is not provided, use current user (if authenticated)
-    const actorInfo = actor || (req.user ? {
-      userId: req.user._id,
-      name: req.user.name,
-      email: req.user.email,
-      role: req.user.role
-    } : {
-      userId: null,
-      name: 'Anonymous User',
-      email: 'anonymous@system.local',
-      role: 'ANONYMOUS'
-    });
-
-    // Create activity using ActivityService
+    // The actor is always the signed-in user; never trust actor details from the client.
     const activity = await ActivityService.logActivity({
-      action,
-      actor: actorInfo,
-      target,
+      action: storedAction,
+      actor: {
+        userId: req.user._id,
+        name: req.user.name,
+        email: req.user.email,
+        role: req.user.role,
+      },
+      target: normalizeActivityTarget(target),
       context,
       metadata,
       ipAddress: req.ip,
@@ -56,7 +36,7 @@ export const createActivity = async (req, res) => {
       return errorResponse(res, new Error('Failed to create activity'), 500);
     }
 
-    return successResponse(res, activity, 'Activity created successfully', 201);
+    return successResponse(res, { id: activity._id, action: activity.action }, 'Activity created successfully', 201);
   } catch (error) {
     logger.error('Create activity error:', error);
     return errorResponse(res, error);
